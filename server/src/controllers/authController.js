@@ -1,5 +1,6 @@
 import User from '../models/User.js'
 import { validateRegisterInput, validateLoginInput } from '../utils/authValidator.js'
+import { generateToken } from '../utils/generateToken.js'
 
 export const register = async (req, res, next) => {
   try {
@@ -56,9 +57,17 @@ export const login = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Login successful',
+      token: generateToken(user),
       data: user,
     })
   } catch (error) {
     next(error)
   }
+}
+
+export const getMe = (req, res) => {
+  res.status(200).json({
+    success: true,
+    data: req.user,
+  })
 }
