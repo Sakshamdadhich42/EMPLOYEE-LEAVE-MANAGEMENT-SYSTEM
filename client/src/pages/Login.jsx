@@ -1,34 +1,48 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout.jsx'
 import InputField from '../components/InputField.jsx'
 import { validateLogin } from '../utils/validators.js'
+import { apiRequest } from '../services/api.js'
+import { useAuth } from '../context/AuthContext.jsx'
 
 export default function Login() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { login } = useAuth()
   const [form, setForm] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [serverError, setServerError] = useState('')
+  const successMessage = location.state?.message
 
   function handleChange(event) {
     const { name, value } = event.target
     setForm((previous) => ({ ...previous, [name]: value }))
     setErrors((previous) => ({ ...previous, [name]: '' }))
-    setNotice('')
+    setServerError('')
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const validationErrors = validateLogin(form)
     setErrors(validationErrors)
-    setNotice('')
     if (Object.keys(validationErrors).length > 0) return
 
     setSubmitting(true)
-    // Backend authentication is planned for Day 4. Never log a password.
-    console.info('Login form ready for API integration:', { email: form.email.trim() })
-    setNotice('Looks good! Login will be connected to the server on Day 4.')
-    window.setTimeout(() => setSubmitting(false), 800)
+    setServerError('')
+
+    try {
+      const response = await apiRequest('/auth/login', { method: 'POST', body: form })
+      login({ token: response.token, user: response.data })
+      navigate(response.data.role === 'admin' ? '/admin/dashboard' : '/employee/dashboard', {
+        replace: true,
+      })
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : 'Login failed')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -39,6 +53,8 @@ export default function Login() {
       footer={<>New employee?{' '}<Link className="font-semibold text-indigo-600 transition hover:text-indigo-700" to="/register">Create an account</Link></>}
     >
       <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+        {successMessage && <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{successMessage}</p>}
+        {serverError && <p aria-live="assertive" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{serverError}</p>}
         <InputField
           autoComplete="email"
           error={errors.email}
@@ -59,7 +75,6 @@ export default function Login() {
           type="password"
           value={form.password}
         />
-        {notice && <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
         <button
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/15 transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-70"
           disabled={submitting}

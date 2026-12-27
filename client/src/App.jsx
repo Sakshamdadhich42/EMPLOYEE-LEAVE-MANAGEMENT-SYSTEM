@@ -1,6 +1,10 @@
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import EmployeeLayout from './components/EmployeeLayout.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
 import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
+import EmployeeDashboard from './pages/employee/Dashboard.jsx'
+import EmployeeProfile from './pages/employee/Profile.jsx'
 
 function NotFound() {
   return (
@@ -23,6 +27,26 @@ export default function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route
+        path="/employee"
+        element={
+          <ProtectedRoute allowedRole="employee">
+            <EmployeeLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<EmployeeDashboard />} />
+        <Route path="profile" element={<EmployeeProfile />} />
+      </Route>
+      <Route
+        path="/admin/dashboard"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <main className="p-10 text-2xl">Admin dashboard</main>
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

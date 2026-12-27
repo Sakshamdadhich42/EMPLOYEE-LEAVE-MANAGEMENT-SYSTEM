@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import AuthLayout from '../components/AuthLayout.jsx'
+import { Link, useNavigate } from 'react-router-dom'
 import InputField from '../components/InputField.jsx'
 import { validateRegister } from '../utils/validators.js'
+import { apiRequest } from '../services/api.js'
 
 const initialForm = {
   name: '',
@@ -13,105 +13,86 @@ const initialForm = {
 }
 
 export default function Register() {
+  const navigate = useNavigate()
+
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [notice, setNotice] = useState('')
 
-  function handleChange(event) {
-    const { name, value } = event.target
-    setForm((previous) => ({ ...previous, [name]: value }))
-    setErrors((previous) => ({ ...previous, [name]: '' }))
-    setNotice('')
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    setForm((prev) => ({ ...prev, [name]: value }))
+    setErrors((prev) => ({ ...prev, [name]: '' }))
   }
 
-  function handleSubmit(event) {
-    event.preventDefault()
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+
     const validationErrors = validateRegister(form)
     setErrors(validationErrors)
-    setNotice('')
     if (Object.keys(validationErrors).length > 0) return
 
     setSubmitting(true)
-    // Public registration creates employees only. Never log passwords.
-    console.info('Employee registration form ready for API integration:', {
-      name: form.name.trim(),
-      email: form.email.trim(),
-      department: form.department.trim(),
-    })
-    setNotice('Your details look ready! Account creation will be connected on Day 4.')
-    window.setTimeout(() => setSubmitting(false), 800)
+    setServerError('')
+
+    try {
+      // confirmPassword backend ko nahi bhejte
+      const { confirmPassword, ...payload } = form
+      await apiRequest('/auth/register', { method: 'POST', body: payload })
+
+      navigate('/login', {
+        replace: true,
+        state: { message: 'Registration successful. Ab aap login kar sakte ho.' },
+      })
+    } catch (err) {
+      setServerError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <AuthLayout
-      eyebrow="GET STARTED"
-      title="Make room for better balance."
-      description="Create your employee account and keep leave planning simple."
-      footer={<>Already have an account?{' '}<Link className="font-semibold text-indigo-600 transition hover:text-indigo-700" to="/login">Sign in</Link></>}
-    >
-      <form className="space-y-4" noValidate onSubmit={handleSubmit}>
-        <InputField
-          autoComplete="name"
-          error={errors.name}
-          label="Full name"
-          name="name"
-          onChange={handleChange}
-          placeholder="e.g. Alex Morgan"
-          value={form.name}
-        />
-        <InputField
-          autoComplete="email"
-          error={errors.email}
-          label="Work email"
-          name="email"
-          onChange={handleChange}
-          placeholder="you@company.com"
-          type="email"
-          value={form.email}
-        />
-        <InputField
-          autoComplete="organization"
-          error={errors.department}
-          label="Department"
-          name="department"
-          onChange={handleChange}
-          placeholder="e.g. People & Culture"
-          value={form.department}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <InputField
-            autoComplete="new-password"
-            error={errors.password}
-            label="Password"
-            name="password"
-            onChange={handleChange}
-            placeholder="At least 6 characters"
-            type="password"
-            value={form.password}
-          />
-          <InputField
-            autoComplete="new-password"
-            error={errors.confirmPassword}
-            label="Confirm password"
-            name="confirmPassword"
-            onChange={handleChange}
-            placeholder="Repeat password"
-            type="password"
-            value={form.confirmPassword}
-          />
-        </div>
-        {notice && <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
-        <button
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/15 transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-70"
-          disabled={submitting}
-          type="submit"
-        >
-          {submitting ? 'Creating your account…' : 'Create employee account'}
-          {!submitting && <svg aria-hidden="true" className="size-4" fill="none" viewBox="0 0 20 20"><path d="M4.167 10h11.666m0 0L10 4.167M15.833 10 10 15.833" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" /></svg>}
-        </button>
-        <p className="text-center text-xs leading-5 text-slate-400">Registration is for employee accounts only. Admin accounts are created securely by an administrator.</p>
-      </form>
-    </AuthLayout>
+    <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
+        <h1 className="mb-2 text-center text-2xl font-bold text-slate-800">
+          Employee Registration
+        </h1>
+        <p className="mb-6 text-center text-slate-500">Create your employee account</p>
+
+        {serverError && (
+          <p className="mb-4 rounded bg-red-100 p-3 text-sm text-red-700">{serverError}</p>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate>
+          <InputField label="Full Name" name="name" value={form.name}
+            onChange={handleChange} error={errors.name} placeholder="Rahul Sharma" />
+          <InputField label="Email" name="email" type="email" value={form.email}
+            onChange={handleChange} error={errors.email} placeholder="rahul@company.com" />
+          <InputField label="Department" name="department" value={form.department}
+            onChange={handleChange} error={errors.department} placeholder="Engineering" />
+          <InputField label="Password" name="password" type="password" value={form.password}
+            onChange={handleChange} error={errors.password} placeholder="At least 6 characters" />
+          <InputField label="Confirm Password" name="confirmPassword" type="password"
+            value={form.confirmPassword} onChange={handleChange}
+            error={errors.confirmPassword} placeholder="Re-enter password" />
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-lg bg-indigo-600 py-2 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {submitting ? 'Creating account...' : 'Register'}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-slate-600">
+          Already registered?{' '}
+          <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+            Login here
+          </Link>
+        </p>
+      </div>
+    </div>
   )
 }
