@@ -6,6 +6,7 @@ import Register from './pages/Register.jsx'
 import EmployeeDashboard from './pages/employee/Dashboard.jsx'
 import EmployeeProfile from './pages/employee/Profile.jsx'
 import ApplyLeave from './pages/employee/ApplyLeave.jsx'
+import LeaveHistory from './pages/employee/LeaveHistory.jsx'
 
 function NotFound() {
   return (
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="dashboard" element={<EmployeeDashboard />} />
         <Route path="profile" element={<EmployeeProfile />} />
         <Route path="apply-leave" element={<ApplyLeave />} />
+        <Route path="leaves" element={<LeaveHistory />} />
       </Route>
       <Route
         path="/admin/dashboard"
