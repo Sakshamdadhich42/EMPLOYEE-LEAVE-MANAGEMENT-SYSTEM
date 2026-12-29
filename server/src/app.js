@@ -3,6 +3,7 @@ import cors from 'cors'
 import healthRoutes from './routes/healthRoutes.js'
 import authRoutes from './routes/authRoutes.js'
 import employeeRoutes from './routes/employeeRoutes.js'
+import leaveRoutes from './routes/leaveRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
 import { notFound, errorHandler } from './middleware/errorMiddleware.js'
 
@@ -14,6 +15,7 @@ app.use(express.json())
 app.use('/api/health', healthRoutes)
 app.use('/api/auth', authRoutes)
 app.use('/api/employee', employeeRoutes)
+app.use('/api/leaves', leaveRoutes)
 app.use('/api/admin', adminRoutes)
 
 app.use(notFound)

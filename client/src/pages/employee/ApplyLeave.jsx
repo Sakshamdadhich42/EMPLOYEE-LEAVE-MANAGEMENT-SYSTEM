@@ -8,6 +8,8 @@ import {
   getTodayString,
   validateLeaveForm,
 } from '../../utils/leaveValidator.js'
+import { apiRequest } from '../../services/api.js'
+import { useAuth } from '../../context/AuthContext.jsx'
 
 const initialForm = {
   leaveType: '',
@@ -17,8 +19,10 @@ const initialForm = {
 }
 
 export default function ApplyLeave() {
+  const { token } = useAuth()
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
 
@@ -29,9 +33,10 @@ export default function ApplyLeave() {
     setForm((previous) => ({ ...previous, [name]: value }))
     setErrors((previous) => ({ ...previous, [name]: '' }))
     setSuccessMessage('')
+    setServerError('')
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     const validationErrors = validateLeaveForm(form)
@@ -39,14 +44,36 @@ export default function ApplyLeave() {
     if (Object.keys(validationErrors).length > 0) return
 
     setSubmitting(true)
-    console.log('Leave form (Day 7 placeholder):', { ...form, totalDays })
-    setSuccessMessage(`Form valid hai (${totalDays} din). Backend save Day 8 mein connect hoga.`)
-    setSubmitting(false)
+    setServerError('')
+    setSuccessMessage('')
+
+    try {
+      const response = await apiRequest('/leaves', {
+        method: 'POST',
+        token,
+        body: {
+          leaveType: form.leaveType,
+          startDate: form.startDate,
+          endDate: form.endDate,
+          reason: form.reason.trim(),
+        },
+      })
+
+      setSuccessMessage(
+        `${response.data.totalDays} din ki leave submit ho gayi (status: pending).`
+      )
+      setForm(initialForm)
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : 'Leave submission failed')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleReset = () => {
     setForm(initialForm)
     setErrors({})
+    setServerError('')
     setSuccessMessage('')
   }
 
@@ -58,6 +85,12 @@ export default function ApplyLeave() {
       {successMessage && (
         <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
           {successMessage}
+        </p>
+      )}
+
+      {serverError && (
+        <p className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          {serverError}
         </p>
       )}
 
@@ -114,7 +147,7 @@ export default function ApplyLeave() {
             disabled={submitting}
             className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
           >
-            Submit Leave
+            {submitting ? 'Submitting...' : 'Submit Leave'}
           </button>
           <button
             type="button"
