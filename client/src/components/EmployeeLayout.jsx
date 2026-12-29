@@ -23,6 +23,7 @@ export default function EmployeeLayout() {
         <div className="flex items-center gap-2">
           <NavLink to="/employee/dashboard" className={linkClass}>Dashboard</NavLink>
           <NavLink to="/employee/profile" className={linkClass}>Profile</NavLink>
+          <NavLink to="/employee/apply-leave" className={linkClass}>Apply Leave</NavLink>
         </div>
 
         <div className="flex items-center gap-4">

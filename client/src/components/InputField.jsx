@@ -7,6 +7,7 @@ export default function InputField({
   error,
   placeholder,
   autoComplete,
+  ...rest
 }) {
   const inputId = `field-${name}`
   const errorId = `${inputId}-error`
@@ -29,6 +30,7 @@ export default function InputField({
         autoComplete={autoComplete}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}
+        {...rest}
       />
       {error && (
         <p className="text-sm text-rose-600" id={errorId} role="alert">
