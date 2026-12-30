@@ -1,16 +1,17 @@
 import { Router } from 'express'
+import {
+  getDashboardStats,
+  getAllLeaves,
+  getEmployeeDetails,
+} from '../controllers/adminController.js'
 import { protect, authorize } from '../middleware/authMiddleware.js'
 
 const router = Router()
 
 router.use(protect, authorize('admin'))
 
-router.get('/dashboard', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'Admin access granted',
-    data: { adminName: req.user.name },
-  })
-})
+router.get('/dashboard', getDashboardStats)
+router.get('/leaves', getAllLeaves)
+router.get('/employees/:id', getEmployeeDetails)
 
 export default router

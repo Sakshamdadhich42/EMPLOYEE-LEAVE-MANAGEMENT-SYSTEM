@@ -7,6 +7,10 @@ import EmployeeDashboard from './pages/employee/Dashboard.jsx'
 import EmployeeProfile from './pages/employee/Profile.jsx'
 import ApplyLeave from './pages/employee/ApplyLeave.jsx'
 import LeaveHistory from './pages/employee/LeaveHistory.jsx'
+import AdminLayout from './components/AdminLayout.jsx'
+import AdminDashboard from './pages/admin/AdminDashboard.jsx'
+import AllLeaves from './pages/admin/AllLeaves.jsx'
+import EmployeeDetails from './pages/admin/EmployeeDetails.jsx'
 
 function NotFound() {
   return (
@@ -44,13 +48,18 @@ export default function App() {
         <Route path="leaves" element={<LeaveHistory />} />
       </Route>
       <Route
-        path="/admin/dashboard"
+        path="/admin"
         element={
           <ProtectedRoute allowedRole="admin">
-            <main className="p-10 text-2xl">Admin dashboard</main>
+            <AdminLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="leaves" element={<AllLeaves />} />
+        <Route path="employees/:id" element={<EmployeeDetails />} />
+      </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>
   )
