@@ -118,8 +118,12 @@ export default function LeaveHistory() {
                   <td className="px-4 py-3">{leave.totalDays}</td>
                   <td className="max-w-xs px-4 py-3">
                     <p className="text-slate-700">{leave.reason}</p>
-                    {leave.status === 'rejected' && leave.adminComment && (
-                      <p className="mt-1 text-xs text-red-600">
+                    {leave.adminComment && (
+                      <p
+                        className={`mt-1 text-xs ${
+                          leave.status === 'rejected' ? 'text-red-600' : 'text-slate-500'
+                        }`}
+                      >
                         Admin comment: {leave.adminComment}
                       </p>
                     )}

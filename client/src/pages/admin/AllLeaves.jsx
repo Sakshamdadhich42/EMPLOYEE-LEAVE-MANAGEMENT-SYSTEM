@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StatusBadge from '../../components/StatusBadge.jsx'
+import RejectLeaveModal from '../../components/RejectLeaveModal.jsx'
 import { apiRequest } from '../../services/api.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { LEAVE_TYPE_LABELS, STATUS_CONFIG, formatLeaveDate } from '../../utils/leaveStatus.js'
@@ -15,6 +16,11 @@ export default function AllLeaves() {
   const [leaves, setLeaves] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [actionMessage, setActionMessage] = useState('')
+  const [actingId, setActingId] = useState(null)
+  const [rejectTarget, setRejectTarget] = useState(null)
+  const [rejecting, setRejecting] = useState(false)
+  const [rejectError, setRejectError] = useState('')
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -24,7 +30,7 @@ export default function AllLeaves() {
     return () => clearTimeout(timer)
   }, [searchInput])
 
-  useEffect(() => {
+  const fetchLeaves = useCallback(async () => {
     const params = new URLSearchParams()
     Object.entries(filters).forEach(([key, value]) => {
       if (value) params.set(key, value)
@@ -33,11 +39,19 @@ export default function AllLeaves() {
     setLoading(true)
     setError('')
 
-    apiRequest(`/admin/leaves?${params.toString()}`, { token })
-      .then((res) => setLeaves(res.data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false))
+    try {
+      const res = await apiRequest(`/admin/leaves?${params.toString()}`, { token })
+      setLeaves(res.data)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }, [token, filters])
+
+  useEffect(() => {
+    fetchLeaves()
+  }, [fetchLeaves])
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target
@@ -47,6 +61,48 @@ export default function AllLeaves() {
   const clearFilters = () => {
     setSearchInput('')
     setFilters(EMPTY_FILTERS)
+  }
+
+  const handleApprove = async (leave) => {
+    if (!window.confirm(`${leave.employee?.name || 'This employee'} ki leave approve karni hai?`)) return
+
+    setActingId(leave._id)
+    setActionMessage('')
+    setError('')
+
+    try {
+      await apiRequest(`/admin/leaves/${leave._id}/approve`, {
+        method: 'PATCH',
+        token,
+        body: {},
+      })
+      setActionMessage('Leave approve ho gayi.')
+      await fetchLeaves()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setActingId(null)
+    }
+  }
+
+  const handleReject = async (comment) => {
+    setRejecting(true)
+    setRejectError('')
+
+    try {
+      await apiRequest(`/admin/leaves/${rejectTarget._id}/reject`, {
+        method: 'PATCH',
+        token,
+        body: { comment },
+      })
+      setRejectTarget(null)
+      setActionMessage('Leave reject ho gayi aur comment save ho gaya.')
+      await fetchLeaves()
+    } catch (err) {
+      setRejectError(err.message)
+    } finally {
+      setRejecting(false)
+    }
   }
 
   const inputClass =
@@ -94,6 +150,9 @@ export default function AllLeaves() {
         </button>
       </div>
 
+      {actionMessage && (
+        <p className="mb-4 rounded bg-green-100 p-3 text-sm text-green-700">{actionMessage}</p>
+      )}
       {error && <p className="mb-4 rounded bg-red-100 p-3 text-sm text-red-700">{error}</p>}
 
       {loading ? (
@@ -111,6 +170,7 @@ export default function AllLeaves() {
                 <th className="px-4 py-3 font-semibold">Type</th>
                 <th className="px-4 py-3 font-semibold">Dates</th>
                 <th className="px-4 py-3 font-semibold">Days</th>
+                <th className="px-4 py-3 font-semibold">Reason</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold">Actions</th>
               </tr>
@@ -129,18 +189,47 @@ export default function AllLeaves() {
                     {formatLeaveDate(leave.startDate)} – {formatLeaveDate(leave.endDate)}
                   </td>
                   <td className="px-4 py-3">{leave.totalDays}</td>
+                  <td className="max-w-xs px-4 py-3">
+                    <p className="text-slate-700">{leave.reason}</p>
+                    {leave.adminComment && (
+                      <p className="mt-1 text-xs text-slate-500">Admin comment: {leave.adminComment}</p>
+                    )}
+                  </td>
                   <td className="px-4 py-3"><StatusBadge status={leave.status} /></td>
                   <td className="px-4 py-3">
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-2">
+                      {leave.status === 'pending' ? (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleApprove(leave)}
+                            disabled={actingId === leave._id}
+                            className="rounded-lg bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-60"
+                          >
+                            {actingId === leave._id ? 'Approving...' : 'Approve'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRejectError('')
+                              setRejectTarget(leave)
+                            }}
+                            className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-400">Reviewed</span>
+                      )}
                       {leave.employee && (
                         <Link
                           to={`/admin/employees/${leave.employee._id}`}
-                          className="text-indigo-600 hover:underline"
+                          className="text-xs text-indigo-600 hover:underline"
                         >
                           View employee
                         </Link>
                       )}
-                      <span className="text-xs text-slate-400">Approve/Reject: Day 11</span>
                     </div>
                   </td>
                 </tr>
@@ -148,6 +237,16 @@ export default function AllLeaves() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {rejectTarget && (
+        <RejectLeaveModal
+          leave={rejectTarget}
+          onClose={() => setRejectTarget(null)}
+          onConfirm={handleReject}
+          submitting={rejecting}
+          serverError={rejectError}
+        />
       )}
     </div>
   )
