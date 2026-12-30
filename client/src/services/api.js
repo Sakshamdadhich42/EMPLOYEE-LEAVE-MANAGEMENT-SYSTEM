@@ -1,34 +1,31 @@
 const API_URL = import.meta.env.VITE_API_URL
 
-export const apiRequest = async (endpoint, { method = 'GET', body, token } = {}) => {
-  if (!API_URL) {
-    throw new Error('VITE_API_URL is not configured')
-  }
+export const UNAUTHORIZED_EVENT = 'auth:unauthorized'
 
+export const apiRequest = async (endpoint, { method = 'GET', body, token } = {}) => {
   const headers = { 'Content-Type': 'application/json' }
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  })
-
-  let data
+  let response
   try {
-    data = await response.json()
+    response = await fetch(`${API_URL}${endpoint}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    })
   } catch {
-    throw new Error(
-      response.ok
-        ? 'The server returned an invalid response'
-        : `Request failed with status ${response.status}`
-    )
+    throw new Error('Server se connection nahi ho pa raha. Kya backend chal raha hai?')
   }
 
+  const data = await response.json().catch(() => ({}))
+
   if (!response.ok) {
-    throw new Error(data.message || `Request failed with status ${response.status}`)
+    if (response.status === 401 && token) {
+      window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    }
+    throw new Error(data.message || 'Something went wrong')
   }
 
   return data

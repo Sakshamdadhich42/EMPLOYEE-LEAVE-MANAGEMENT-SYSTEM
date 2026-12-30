@@ -5,11 +5,27 @@ export const notFound = (req, res, next) => {
 }
 
 export const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode !== 200 ? res.statusCode : 500
+  let statusCode = res.statusCode !== 200 ? res.statusCode : 500
+  let message = err.message
+
+  if (err.type === 'entity.parse.failed') {
+    statusCode = 400
+    message = 'Invalid JSON in request body'
+  }
+
+  if (err.name === 'ValidationError') {
+    statusCode = 400
+    message = Object.values(err.errors).map((error) => error.message).join(', ')
+  }
+
+  if (err.code === 11000) {
+    statusCode = 409
+    message = 'Duplicate value: yeh record pehle se exist karta hai'
+  }
 
   res.status(statusCode).json({
     success: false,
-    message: err.message,
+    message,
     stack: process.env.NODE_ENV === 'production' ? undefined : err.stack,
   })
 }

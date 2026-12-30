@@ -1,4 +1,5 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { UNAUTHORIZED_EVENT } from '../services/api.js'
 
 const AuthContext = createContext(null)
 
@@ -27,6 +28,17 @@ function readStoredSession() {
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(readStoredSession)
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      setSession({ token: null, user: null })
+    }
+
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized)
+  }, [])
 
   const login = ({ token, user }) => {
     if (!token || !user) {
