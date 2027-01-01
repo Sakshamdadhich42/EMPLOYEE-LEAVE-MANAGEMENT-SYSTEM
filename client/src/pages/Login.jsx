@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout.jsx'
 import InputField from '../components/InputField.jsx'
@@ -15,6 +15,15 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState('')
   const successMessage = location.state?.message
+  const [sessionMessage] = useState(() =>
+    sessionStorage.getItem('sessionExpired')
+      ? 'Session expire ho gaya. Dobara login karo.'
+      : ''
+  )
+
+  useEffect(() => {
+    sessionStorage.removeItem('sessionExpired')
+  }, [])
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -53,6 +62,11 @@ export default function Login() {
       footer={<>New employee?{' '}<Link className="font-semibold text-indigo-600 transition hover:text-indigo-700" to="/register">Create an account</Link></>}
     >
       <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+        {sessionMessage && (
+          <p className="mb-4 rounded bg-amber-100 p-3 text-sm text-amber-800">
+            {sessionMessage}
+          </p>
+        )}
         {successMessage && <p aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{successMessage}</p>}
         {serverError && <p aria-live="assertive" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{serverError}</p>}
         <InputField

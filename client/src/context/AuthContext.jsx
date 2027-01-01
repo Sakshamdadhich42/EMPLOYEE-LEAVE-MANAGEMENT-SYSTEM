@@ -31,6 +31,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const handleUnauthorized = () => {
+      sessionStorage.setItem('sessionExpired', '1')
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       setSession({ token: null, user: null })
